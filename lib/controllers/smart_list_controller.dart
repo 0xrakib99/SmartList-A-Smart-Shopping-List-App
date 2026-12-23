@@ -21,7 +21,7 @@ class SmartListController extends GetxController {
   final lists = <ShoppingListModel>[].obs;
   final items = <ShoppingItemModel>[].obs;
   final localeCode = 'bn'.obs;
-  final themeMode = ThemeMode.system.obs;
+  final themeMode = ThemeMode.light.obs;
 
   int _counter = 0;
 
@@ -58,14 +58,14 @@ class SmartListController extends GetxController {
       }
     }
     localeCode.value = (_settingsBox!.get('locale') as String?) ?? 'bn';
-    final theme = (_settingsBox!.get('theme') as String?) ?? 'system';
+    final theme = (_settingsBox!.get('theme') as String?) ?? 'light';
     // v7 removed bazaar themes; clear any saved choice from older versions.
     _settingsBox!.delete('bazaar_theme');
-    themeMode.value = switch (theme) {
-      'light' => ThemeMode.light,
-      'dark' => ThemeMode.dark,
-      _ => ThemeMode.system,
-    };
+    // v9 removed the System appearance; migrate saved choices to Light.
+    themeMode.value = theme == 'dark' ? ThemeMode.dark : ThemeMode.light;
+    if (theme != 'light' && theme != 'dark') {
+      unawaited(_settingsBox!.put('theme', 'light'));
+    }
   }
 
   List<ShoppingListModel> get activeLists =>
@@ -311,8 +311,10 @@ class SmartListController extends GetxController {
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
-    themeMode.value = mode;
-    await _settingsBox!.put('theme', mode.name);
-    Get.changeThemeMode(mode);
+    // Only Light and Dark exist; anything else falls back to Light.
+    final effective = mode == ThemeMode.dark ? ThemeMode.dark : ThemeMode.light;
+    themeMode.value = effective;
+    await _settingsBox!.put('theme', effective.name);
+    Get.changeThemeMode(effective);
   }
 }

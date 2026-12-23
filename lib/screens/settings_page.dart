@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 
 import '../controllers/smart_list_controller.dart';
 
-/// Settings: language and light/dark/system appearance only.
+/// Settings: language and light/dark appearance only.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
@@ -45,11 +45,6 @@ class SettingsPage extends StatelessWidget {
                   value: ThemeMode.dark,
                   icon: const Icon(Icons.dark_mode_outlined),
                   label: Text('dark'.tr),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.system,
-                  icon: const Icon(Icons.brightness_auto_outlined),
-                  label: Text('system'.tr),
                 ),
               ],
               selected: {mode},

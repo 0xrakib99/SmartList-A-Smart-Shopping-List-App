@@ -579,8 +579,9 @@ void main() {
       );
       Hive.init(tempDir.path);
       settingsBox = await Hive.openBox('settings_settings');
-      // Saved choice from an older version must be cleared on load.
+      // Saved choices from older versions must be cleared/migrated on load.
       await settingsBox.put('bazaar_theme', 'begun');
+      await settingsBox.put('theme', 'system');
       controller = SmartListController(
         listsBox: await Hive.openBox('lists_settings'),
         itemsBox: await Hive.openBox('items_settings'),
@@ -590,6 +591,12 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
     expect(settingsBox.get('bazaar_theme'), isNull);
+    // v9: saved System appearance migrates to Light.
+    expect(controller.themeMode.value, ThemeMode.light);
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    expect(settingsBox.get('theme'), 'light');
     Get.put(controller, permanent: true);
     addTearDown(() async {
       await Get.delete<SmartListController>(force: true);
@@ -607,7 +614,7 @@ void main() {
     expect(find.text('চেহারা'), findsOneWidget);
     expect(find.text('Light'), findsOneWidget);
     expect(find.text('Dark'), findsOneWidget);
-    expect(find.text('System'), findsOneWidget);
+    expect(find.text('System'), findsNothing);
     expect(find.text('বাজারের থিম'), findsNothing);
     expect(find.byKey(const ValueKey('bazaar-theme-alu')), findsNothing);
     expect(find.byType(GridView), findsNothing);
