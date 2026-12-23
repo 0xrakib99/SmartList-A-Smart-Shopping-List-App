@@ -11,3 +11,4 @@
 - Preset bazaar catalog lives in `lib/models/preset_item.dart`; tap-add must not duplicate a row (increase quantity), and manual add must always remain available.
 - Simple, professional UI: plain Material surfaces and list rows, one accent color; no gradients, decorative illustrations/backgrounds, colorful tiles or selectable background themes.
 - Preset bazaar products are shown as a vertical list, never a grid. Settings contains only language and Light/Dark/System.
+- Monthly history counts purchased items only (quantity × price) by purchasedAt date; old purchased items without purchasedAt migrate from list completedAt, else item createdAt. Fixture tests must cover month boundaries and unpurchased exclusion.

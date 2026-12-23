@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 
 import '../models/list_totals.dart';
+import '../models/monthly_history.dart';
 import '../models/preset_item.dart';
 import '../models/shopping_item_model.dart';
 import '../models/shopping_list_model.dart';
@@ -43,6 +46,17 @@ class SmartListController extends GetxController {
       _itemsBox!.values.map((e) => ShoppingItemModel.fromMap(e as Map)).toList()
         ..sort((a, b) => a.createdAt.compareTo(b.createdAt)),
     );
+    // v8 migration: purchased items saved before purchasedAt existed get
+    // their list's completed date (else their creation date), so monthly
+    // history shows old purchases instead of losing them.
+    final listsById = {for (final list in lists) list.id: list};
+    for (final item in items) {
+      if (item.purchased && item.purchasedAt == null) {
+        item.purchasedAt =
+            listsById[item.listId]?.completedAt ?? item.createdAt;
+        unawaited(_itemsBox!.put(item.id, item.toMap()));
+      }
+    }
     localeCode.value = (_settingsBox!.get('locale') as String?) ?? 'bn';
     final theme = (_settingsBox!.get('theme') as String?) ?? 'system';
     // v7 removed bazaar themes; clear any saved choice from older versions.
@@ -69,6 +83,13 @@ class SmartListController extends GetxController {
 
   ListTotals totalsForList(String listId) =>
       calculateTotals(itemsForList(listId));
+
+  MonthlyHistory monthlyHistory(int year, int month) => calculateMonthlyHistory(
+    items: items,
+    lists: lists,
+    year: year,
+    month: month,
+  );
 
   ListTotals get activeTotals {
     final activeIds = activeLists.map((l) => l.id).toSet();
@@ -146,6 +167,13 @@ class SmartListController extends GetxController {
     final list = listById(id);
     if (list == null) return;
     list.completedAt = DateTime.now();
+    for (final item in itemsForList(id)) {
+      if (item.purchased && item.purchasedAt == null) {
+        item.purchasedAt = list.completedAt;
+        await _itemsBox!.put(item.id, item.toMap());
+      }
+    }
+    items.refresh();
     await _listsBox!.put(id, list.toMap());
     lists.refresh();
   }
@@ -202,7 +230,8 @@ class SmartListController extends GetxController {
     if (existing != null) {
       final updated = existing.copy()
         ..quantity = _roundQuantity(existing.quantity + preset.defaultQuantity)
-        ..purchased = false;
+        ..purchased = false
+        ..purchasedAt = null;
       await updateItem(updated);
       return updated;
     }
@@ -237,6 +266,12 @@ class SmartListController extends GetxController {
   double _roundQuantity(double value) => (value * 100).roundToDouble() / 100;
 
   Future<void> updateItem(ShoppingItemModel updated) async {
+    // Keep purchased flag and purchasedAt in step whichever path edits.
+    if (!updated.purchased) {
+      updated.purchasedAt = null;
+    } else {
+      updated.purchasedAt ??= DateTime.now();
+    }
     final index = items.indexWhere((i) => i.id == updated.id);
     if (index >= 0) items[index] = updated;
     items.refresh();
@@ -251,7 +286,9 @@ class SmartListController extends GetxController {
   Future<void> togglePurchased(String id, bool value) async {
     final index = items.indexWhere((i) => i.id == id);
     if (index < 0) return;
-    final item = items[index].copy()..purchased = value;
+    final item = items[index].copy()
+      ..purchased = value
+      ..purchasedAt = value ? DateTime.now() : null;
     await updateItem(item);
   }
 

@@ -9,6 +9,8 @@ import 'package:smart_list/controllers/smart_list_controller.dart';
 import 'package:smart_list/core/formatters.dart';
 import 'package:smart_list/models/item_filter.dart';
 import 'package:smart_list/models/list_totals.dart';
+import 'package:smart_list/models/monthly_history.dart';
+import 'package:smart_list/models/shopping_list_model.dart';
 import 'package:smart_list/models/preset_item.dart';
 import 'package:smart_list/models/shopping_item_model.dart';
 import 'package:smart_list/screens/preset_items_page.dart';
@@ -22,17 +24,21 @@ ShoppingItemModel item({
   double price = 70,
   bool purchased = false,
   String category = 'grocery',
+  String listId = 'list1',
+  DateTime? purchasedAt,
+  DateTime? createdAt,
 }) {
   return ShoppingItemModel(
     id: id,
-    listId: 'list1',
+    listId: listId,
     name: name,
     quantity: quantity,
     unit: 'kg',
     pricePerUnit: price,
     category: category,
     purchased: purchased,
-    createdAt: DateTime(2026, 12, 23),
+    purchasedAt: purchasedAt,
+    createdAt: createdAt ?? DateTime(2026, 12, 23),
   );
 }
 
@@ -63,6 +69,130 @@ void main() {
       final totals = calculateTotals([item(price: 0, purchased: true)]);
       expect(totals.total, 0);
       expect(totals.purchasedCount, 1);
+    });
+  });
+
+  group('monthly history', () {
+    ShoppingListModel list(String id, {DateTime? completedAt}) =>
+        ShoppingListModel(
+          id: id,
+          name: id,
+          createdAt: DateTime(2026, 11, 20),
+          completedAt: completedAt,
+        );
+
+    test('hand-computed days, month boundary, unpurchased excluded', () {
+      final lists = [
+        list('list1', completedAt: DateTime(2026, 12, 10, 18)),
+        list('list2'),
+      ];
+      final items = [
+        // 1 Dec: Rice 2*70=140 + Oil 1*180=180 => 320
+        item(purchased: true, purchasedAt: DateTime(2026, 12, 1, 9)),
+        item(
+          id: '2',
+          name: 'Oil',
+          quantity: 1,
+          price: 180,
+          purchased: true,
+          purchasedAt: DateTime(2026, 12, 1, 20),
+        ),
+        // 23 Dec, other list: Egg 12*12.5=150
+        item(
+          id: '3',
+          name: 'Egg',
+          quantity: 12,
+          price: 12.5,
+          listId: 'list2',
+          purchased: true,
+          purchasedAt: DateTime(2026, 12, 23, 8),
+        ),
+        // Unpurchased in December: never counts.
+        item(
+          id: '4',
+          name: 'Milk',
+          quantity: 2,
+          price: 90,
+          purchasedAt: null,
+          createdAt: DateTime(2026, 12, 5),
+        ),
+        // Month boundaries: 30 Nov and 1 Jan are not December.
+        item(
+          id: '5',
+          name: 'Nov',
+          quantity: 1,
+          price: 500,
+          purchased: true,
+          purchasedAt: DateTime(2026, 11, 30, 23, 59),
+        ),
+        item(
+          id: '6',
+          name: 'Jan',
+          quantity: 1,
+          price: 600,
+          purchased: true,
+          purchasedAt: DateTime(2027, 1, 1, 0, 1),
+        ),
+        // Old data, no purchasedAt: falls back to list completedAt 10 Dec.
+        // Potato 3*50=150
+        item(id: '7', name: 'Potato', quantity: 3, price: 50, purchased: true),
+        // Old data, list not completed: falls back to createdAt 11 Dec.
+        // Onion 1*80=80
+        item(
+          id: '8',
+          name: 'Onion',
+          quantity: 1,
+          price: 80,
+          listId: 'list2',
+          purchased: true,
+          createdAt: DateTime(2026, 12, 11, 7),
+        ),
+      ];
+      final dec = calculateMonthlyHistory(
+        items: items,
+        lists: lists,
+        year: 2026,
+        month: 12,
+      );
+      // Days newest first: 23, 11, 10, 1 Dec.
+      expect(dec.days.map((d) => d.date.day).toList(), [23, 11, 10, 1]);
+      expect(dec.days.map((d) => d.total).toList(), [150, 80, 150, 320]);
+      expect(dec.days.last.itemCount, 2);
+      // 150+80+150+320 = 700, 5 purchased items.
+      expect(dec.total, 700);
+      expect(dec.itemCount, 5);
+
+      final nov = calculateMonthlyHistory(
+        items: items,
+        lists: lists,
+        year: 2026,
+        month: 11,
+      );
+      expect(nov.total, 500);
+      expect(nov.days.single.date, DateTime(2026, 11, 30));
+      final jan = calculateMonthlyHistory(
+        items: items,
+        lists: lists,
+        year: 2027,
+        month: 1,
+      );
+      expect(jan.total, 600);
+      final empty = calculateMonthlyHistory(
+        items: items,
+        lists: lists,
+        year: 2026,
+        month: 10,
+      );
+      expect(empty.total, 0);
+      expect(empty.days, isEmpty);
+    });
+
+    test('purchasedAt survives map round trip, old map loads as null', () {
+      final bought = item(purchased: true, purchasedAt: DateTime(2026, 12, 2));
+      final restored = ShoppingItemModel.fromMap(bought.toMap());
+      expect(restored.purchasedAt, DateTime(2026, 12, 2));
+      final oldMap = bought.toMap()..remove('purchasedAt');
+      expect(ShoppingItemModel.fromMap(oldMap).purchasedAt, isNull);
     });
   });
 
@@ -279,6 +409,102 @@ void main() {
       expect(controller.itemsForList(list.id).length, 2);
     });
 
+    test('toggle purchased sets and clears purchasedAt', () async {
+      final list = await controller.createList('Bazar');
+      final rice = await controller.addItem(
+        listId: list.id,
+        name: 'Rice',
+        quantity: 2,
+        pricePerUnit: 70,
+      );
+      expect(controller.items.single.purchasedAt, isNull);
+      await controller.togglePurchased(rice.id, true);
+      final boughtAt = controller.items.single.purchasedAt;
+      expect(boughtAt, isNotNull);
+      final now = DateTime.now();
+      final history = controller.monthlyHistory(now.year, now.month);
+      expect(history.total, 140);
+      expect(history.days.single.date, DateTime(now.year, now.month, now.day));
+      await controller.togglePurchased(rice.id, false);
+      expect(controller.items.single.purchasedAt, isNull);
+      expect(controller.monthlyHistory(now.year, now.month).total, 0);
+    });
+
+    test(
+      'day/month totals auto-sum, edit recalculates, unmark removes',
+      () async {
+        // No manual amount entry: totals come only from purchased
+        // items' quantity * price (alu + fish bought today).
+        final list = await controller.createList('Bazar');
+        final alu = await controller.addItem(
+          listId: list.id,
+          name: 'Alu',
+          quantity: 2,
+          pricePerUnit: 50,
+        );
+        final fish = await controller.addItem(
+          listId: list.id,
+          name: 'Fish',
+          quantity: 1,
+          pricePerUnit: 400,
+        );
+        final now = DateTime.now();
+        expect(controller.monthlyHistory(now.year, now.month).total, 0);
+        await controller.togglePurchased(alu.id, true);
+        await controller.togglePurchased(fish.id, true);
+        // 2*50 + 1*400 = 500 for today and for the month.
+        var history = controller.monthlyHistory(now.year, now.month);
+        expect(history.total, 500);
+        expect(history.days.single.total, 500);
+        expect(history.itemCount, 2);
+        // Editing quantity/price of a purchased item recalculates:
+        // alu 3*60=180, fish 400 => 580.
+        final edited = controller.items.firstWhere((i) => i.id == alu.id).copy()
+          ..quantity = 3
+          ..pricePerUnit = 60;
+        await controller.updateItem(edited);
+        history = controller.monthlyHistory(now.year, now.month);
+        expect(history.total, 580);
+        expect(history.days.single.total, 580);
+        // Unmarking purchased removes it from the total: 580-400=180.
+        await controller.togglePurchased(fish.id, false);
+        history = controller.monthlyHistory(now.year, now.month);
+        expect(history.total, 180);
+        expect(history.itemCount, 1);
+      },
+    );
+
+    test('migration fills purchasedAt from completedAt, persists', () async {
+      // Seed raw maps exactly like v7 saved them (no purchasedAt key).
+      final listsBox = Hive.box('lists_test');
+      final itemsBox = Hive.box('items_test');
+      await listsBox.put('old1', {
+        'id': 'old1',
+        'name': 'Old Bazar',
+        'createdAt': DateTime(2026, 12, 1).toIso8601String(),
+        'completedAt': DateTime(2026, 12, 10, 18).toIso8601String(),
+        'colorIndex': 0,
+      });
+      await itemsBox.put('olditem', {
+        'id': 'olditem',
+        'listId': 'old1',
+        'name': 'Rice',
+        'quantity': 2.0,
+        'unit': 'kg',
+        'pricePerUnit': 70.0,
+        'category': 'grocery',
+        'purchased': true,
+        'createdAt': DateTime(2026, 12, 1).toIso8601String(),
+        'note': '',
+      });
+      controller.loadAll();
+      expect(controller.items.single.purchasedAt, DateTime(2026, 12, 10, 18));
+      expect(controller.monthlyHistory(2026, 12).total, 140);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      final raw = itemsBox.get('olditem') as Map;
+      expect(raw['purchasedAt'], DateTime(2026, 12, 10, 18).toIso8601String());
+    });
+
     test('persistence survives reload from Hive', () async {
       final list = await controller.createList('Saved');
       await controller.addItem(
@@ -330,7 +556,9 @@ void main() {
 
     await tester.tap(find.text('ইতিহাস'));
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('এখনো কোনো সম্পন্ন কেনাকাটা নেই'), findsOneWidget);
+    expect(find.text('এই মাসে কোনো কেনাকাটা নেই'), findsOneWidget);
+    expect(find.byKey(const ValueKey('history-month-total')), findsOneWidget);
+    expect(find.text('৳0'), findsOneWidget);
 
     // Settings lives in the home AppBar gear, not the bottom nav.
     expect(find.text('সেটিংস'), findsNothing);
@@ -486,6 +714,79 @@ void main() {
     expect(find.byType(GridView), findsNothing);
     expect(find.byKey(const ValueKey('preset-row-alu')), findsOneWidget);
     expect(find.text('নিজে লিখে যোগ করুন'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('Bangla and English translation keys match', () {
+    final keys = AppTranslations().keys;
+    expect(keys['bn_BD']!.keys.toSet(), keys['en_US']!.keys.toSet());
+    for (var m = 1; m <= 12; m++) {
+      expect(keys['bn_BD']!['month_$m'], isNotNull);
+    }
+  });
+
+  testWidgets('history shows month total, day expands to items', (
+    tester,
+  ) async {
+    late SmartListController controller;
+    await tester.runAsync(() async {
+      final tempDir = await Directory.systemTemp.createTemp(
+        'smart_list_history',
+      );
+      Hive.init(tempDir.path);
+      controller = SmartListController(
+        listsBox: await Hive.openBox('lists_history'),
+        itemsBox: await Hive.openBox('items_history'),
+        settingsBox: await Hive.openBox('settings_history'),
+      );
+      controller.loadAll();
+      final list = await controller.createList('Bazar');
+      final rice = await controller.addItem(
+        listId: list.id,
+        name: 'Rice',
+        quantity: 2,
+        pricePerUnit: 70,
+      );
+      await controller.addItem(
+        listId: list.id,
+        name: 'Oil',
+        quantity: 1,
+        pricePerUnit: 180,
+      );
+      await controller.togglePurchased(rice.id, true);
+    });
+    Get.put(controller, permanent: true);
+    addTearDown(() async {
+      await Get.delete<SmartListController>(force: true);
+    });
+    await tester.pumpWidget(const SmartListApp());
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.text('ইতিহাস'));
+    await tester.pump(const Duration(milliseconds: 600));
+    // Only purchased Rice 2*70 counts; unpurchased Oil excluded.
+    expect(find.text('এই মাসে মোট কেনা'), findsOneWidget);
+    // Totals are automatic: no amount input field in history.
+    expect(find.byType(TextField), findsNothing);
+    expect(
+      (tester.widget<Text>(
+        find.byKey(const ValueKey('history-month-total')),
+      )).data,
+      '৳140',
+    );
+    final now = DateTime.now();
+    expect(find.textContaining(dateText(now)), findsOneWidget);
+    // Previous month is empty, then jump back to this month.
+    await tester.tap(find.byKey(const ValueKey('history-prev-month')));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('এই মাসে কোনো কেনাকাটা নেই'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('history-this-month')));
+    await tester.pump(const Duration(milliseconds: 600));
+    // Expand today: list and item with amounts appear.
+    await tester.tap(find.textContaining(dateText(now)));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Bazar'), findsOneWidget);
+    expect(find.text('Rice'), findsOneWidget);
+    expect(find.text('Oil'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

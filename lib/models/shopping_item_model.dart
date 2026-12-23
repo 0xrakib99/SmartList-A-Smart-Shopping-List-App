@@ -8,6 +8,7 @@ class ShoppingItemModel {
     this.pricePerUnit = 0,
     this.category = 'other',
     this.purchased = false,
+    this.purchasedAt,
     required this.createdAt,
     this.note = '',
   });
@@ -20,6 +21,7 @@ class ShoppingItemModel {
   double pricePerUnit;
   String category;
   bool purchased;
+  DateTime? purchasedAt;
   final DateTime createdAt;
   String note;
 
@@ -34,6 +36,7 @@ class ShoppingItemModel {
     'pricePerUnit': pricePerUnit,
     'category': category,
     'purchased': purchased,
+    'purchasedAt': purchasedAt?.toIso8601String(),
     'createdAt': createdAt.toIso8601String(),
     'note': note,
   };
@@ -48,6 +51,9 @@ class ShoppingItemModel {
       pricePerUnit: (map['pricePerUnit'] as num?)?.toDouble() ?? 0,
       category: (map['category'] as String?) ?? 'other',
       purchased: (map['purchased'] as bool?) ?? false,
+      purchasedAt: map['purchasedAt'] == null
+          ? null
+          : DateTime.parse(map['purchasedAt'] as String),
       createdAt: DateTime.parse(map['createdAt'] as String),
       note: (map['note'] as String?) ?? '',
     );
@@ -62,6 +68,7 @@ class ShoppingItemModel {
     pricePerUnit: pricePerUnit,
     category: category,
     purchased: purchased,
+    purchasedAt: purchasedAt,
     createdAt: createdAt,
     note: note,
   );

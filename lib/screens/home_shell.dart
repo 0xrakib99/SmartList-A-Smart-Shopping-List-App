@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/smart_list_controller.dart';
+import 'history_page.dart';
 import 'lists_page.dart';
 
 class HomeShell extends StatefulWidget {
@@ -23,8 +24,8 @@ class _HomeShellState extends State<HomeShell> {
     return Obx(() {
       final locale = controller.localeCode.value;
       final pages = [
-        ListsPage(key: ValueKey('lists-$locale'), history: false),
-        ListsPage(key: ValueKey('history-$locale'), history: true),
+        ListsPage(key: ValueKey('lists-$locale')),
+        HistoryPage(key: ValueKey('history-$locale')),
       ];
       return Scaffold(
         body: IndexedStack(index: _index, children: pages),

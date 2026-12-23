@@ -15,7 +15,7 @@ SmartList is a modern, user-friendly shopping list app built with Flutter. Organ
 - Mark items as purchased
 - Search lists and items, filter by category
 - Shopping categories
-- Shopping history: finish a list, view it in history, reopen anytime
+- Monthly history: pick a month, see which day how much was spent (purchased items only), tap a day for its lists/items; completed lists can be reopened anytime
 - Bangla + English UI, Light / Dark / System appearance
 - Offline-first: all data stored locally with Hive
 
