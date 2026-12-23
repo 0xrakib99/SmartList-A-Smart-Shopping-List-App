@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'settings_page.dart';
+
 import '../controllers/smart_list_controller.dart';
 import '../models/list_totals.dart';
 import '../widgets/dashboard_card.dart';
@@ -26,6 +28,15 @@ class _ListsPageState extends State<ListsPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.history ? 'history'.tr : 'app_name'.tr),
+        actions: [
+          if (!widget.history)
+            IconButton(
+              key: const ValueKey('home-settings-button'),
+              tooltip: 'settings'.tr,
+              icon: const Icon(Icons.settings_rounded),
+              onPressed: () => Get.to(() => const SettingsPage()),
+            ),
+        ],
       ),
       floatingActionButton: widget.history
           ? null

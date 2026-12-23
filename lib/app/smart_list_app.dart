@@ -16,6 +16,7 @@ class SmartListApp extends StatelessWidget {
     return Obx(() {
       final mode = controller.themeMode.value;
       final locale = controller.localeCode.value;
+      final bazaarTheme = controller.bazaarTheme;
       return GetMaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'SmartList',
@@ -28,7 +29,8 @@ class SmartListApp extends StatelessWidget {
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         builder: (context, child) =>
-            BazaarBackground(child: child ?? const SizedBox.shrink()),
+            BazaarBackground(
+                theme: bazaarTheme, child: child ?? const SizedBox.shrink()),
         home: const HomeShell(),
       );
     });

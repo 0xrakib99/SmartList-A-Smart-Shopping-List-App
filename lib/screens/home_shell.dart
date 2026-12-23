@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 
 import '../controllers/smart_list_controller.dart';
 import 'lists_page.dart';
-import 'settings_page.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -26,7 +25,6 @@ class _HomeShellState extends State<HomeShell> {
       final pages = [
         ListsPage(key: ValueKey('lists-$locale'), history: false),
         ListsPage(key: ValueKey('history-$locale'), history: true),
-        SettingsPage(key: ValueKey('settings-$locale')),
       ];
       return Scaffold(
         body: IndexedStack(index: _index, children: pages),
@@ -41,10 +39,6 @@ class _HomeShellState extends State<HomeShell> {
             NavigationDestination(
               icon: const Icon(Icons.history_rounded),
               label: 'history'.tr,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.settings_rounded),
-              label: 'settings'.tr,
             ),
           ],
         ),

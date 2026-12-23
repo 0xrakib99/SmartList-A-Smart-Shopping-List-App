@@ -1,7 +1,7 @@
 name: smart_list
 description: "SmartList - Plan, Shop, Save. A modern shopping list app with quantities, prices, categories and history."
 publish_to: 'none'
-version: 1.0.0+3
+version: 1.0.0+4
 
 environment:
   sdk: ^3.12.2

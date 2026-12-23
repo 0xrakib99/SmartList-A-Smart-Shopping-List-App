@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 
+import '../core/bazaar_theme.dart';
 import '../models/list_totals.dart';
 import '../models/preset_item.dart';
 import '../models/shopping_item_model.dart';
@@ -19,6 +20,7 @@ class SmartListController extends GetxController {
   final items = <ShoppingItemModel>[].obs;
   final localeCode = 'bn'.obs;
   final themeMode = ThemeMode.system.obs;
+  final bazaarThemeId = 'bag'.obs;
 
   int _counter = 0;
 
@@ -49,6 +51,8 @@ class SmartListController extends GetxController {
     );
     localeCode.value = (_settingsBox!.get('locale') as String?) ?? 'bn';
     final theme = (_settingsBox!.get('theme') as String?) ?? 'system';
+    bazaarThemeId.value =
+        bazaarThemeById((_settingsBox!.get('bazaar_theme') as String?) ?? 'bag').id;
     themeMode.value = switch (theme) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
@@ -265,6 +269,13 @@ class SmartListController extends GetxController {
     Get.updateLocale(
       code == 'bn' ? const Locale('bn', 'BD') : const Locale('en', 'US'),
     );
+  }
+
+  BazaarTheme get bazaarTheme => bazaarThemeById(bazaarThemeId.value);
+
+  Future<void> setBazaarTheme(String id) async {
+    bazaarThemeId.value = bazaarThemeById(id).id;
+    await _settingsBox!.put('bazaar_theme', bazaarThemeId.value);
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {

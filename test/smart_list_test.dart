@@ -6,12 +6,14 @@ import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 import 'package:smart_list/app/smart_list_app.dart';
 import 'package:smart_list/controllers/smart_list_controller.dart';
+import 'package:smart_list/core/bazaar_theme.dart';
 import 'package:smart_list/core/formatters.dart';
 import 'package:smart_list/models/item_filter.dart';
 import 'package:smart_list/models/list_totals.dart';
 import 'package:smart_list/models/preset_item.dart';
 import 'package:smart_list/models/shopping_item_model.dart';
 import 'package:smart_list/screens/preset_items_page.dart';
+import 'package:smart_list/screens/settings_page.dart';
 import 'package:smart_list/translations/app_translations.dart';
 
 ShoppingItemModel item({
@@ -124,6 +126,17 @@ void main() {
         presetCatalog.firstWhere((e) => e.id == 'goru').itemCategory,
         'meat_fish',
       );
+    });
+  });
+
+
+  group('bazaar themes', () {
+    test('15 themes, unique ids, alu begun present', () {
+      expect(bazaarThemes.length, 15);
+      expect(bazaarThemes.map((t) => t.id).toSet().length, 15);
+      expect(bazaarThemeById('alu').nameBn, 'আলু');
+      expect(bazaarThemeById('begun').nameBn, 'বেগুন');
+      expect(bazaarThemeById('unknown').id, 'bag');
     });
   });
 
@@ -324,19 +337,66 @@ void main() {
     });
 
     await tester.pumpWidget(const SmartListApp());
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('SmartList'), findsWidgets);
     expect(find.text('নতুন তালিকা'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.text('ইতিহাস'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('এখনো কোনো সম্পন্ন কেনাকাটা নেই'), findsOneWidget);
 
-    await tester.tap(find.text('সেটিংস'));
-    await tester.pumpAndSettle();
+    // Settings lives in the home AppBar gear, not the bottom nav.
+    expect(find.text('সেটিংস'), findsNothing);
+    await tester.tap(find.text('তালিকা'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const ValueKey('home-settings-button')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('settings picker shows 15 bazaar themes, tap persists',
+      (tester) async {
+    late SmartListController controller;
+    await tester.runAsync(() async {
+      final tempDir = await Directory.systemTemp.createTemp('smart_list_settings');
+      Hive.init(tempDir.path);
+      controller = SmartListController(
+        listsBox: await Hive.openBox('lists_settings'),
+        itemsBox: await Hive.openBox('items_settings'),
+        settingsBox: await Hive.openBox('settings_settings'),
+      );
+      controller.loadAll();
+    });
+    Get.put(controller, permanent: true);
+    addTearDown(() async {
+      await Get.delete<SmartListController>(force: true);
+    });
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: AppTranslations(),
+        locale: const Locale('bn', 'BD'),
+        home: const SettingsPage(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('ভাষা'), findsOneWidget);
     expect(find.text('থিম'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('বাজারের থিম'), findsOneWidget);
+    expect(find.byKey(const ValueKey('bazaar-theme-alu')), findsOneWidget);
+    expect(find.byKey(const ValueKey('bazaar-theme-begun')), findsOneWidget);
+    expect(find.text('Brinjal'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('bazaar-theme-begun')));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(controller.bazaarThemeId.value, 'begun');
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    controller.loadAll();
+    expect(controller.bazaarThemeId.value, 'begun');
     expect(tester.takeException(), isNull);
   });
 
@@ -367,7 +427,7 @@ void main() {
         home: PresetItemsPage(listId: listId),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('বাজারের ব্যাগ'), findsOneWidget);
     expect(find.text('আলু'), findsWidgets);
     expect(find.text('বেগুন'), findsWidgets);
