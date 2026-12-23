@@ -1,23 +1,22 @@
 import 'package:flutter/material.dart';
 
-/// App-wide Material 3 theme (light + dark from the same seed color).
+/// Plain Material 3 theme: one accent color, standard surfaces.
 abstract final class AppTheme {
-  static const seedColor = Color(0xFF00897B);
+  static const seedColor = Color(0xFF0F766E);
 
   static ThemeData get light => ThemeData(
-        // Transparent so the bazaar background pattern shows through.
-        scaffoldBackgroundColor: Colors.transparent,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: seedColor,
-          brightness: Brightness.light,
-        ),
-      );
+    useMaterial3: true,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: seedColor,
+      brightness: Brightness.light,
+    ),
+  );
 
   static ThemeData get dark => ThemeData(
-        scaffoldBackgroundColor: Colors.transparent,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: seedColor,
-          brightness: Brightness.dark,
-        ),
-      );
+    useMaterial3: true,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: seedColor,
+      brightness: Brightness.dark,
+    ),
+  );
 }

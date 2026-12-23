@@ -51,8 +51,8 @@ Future<void> showItemDialog(
                     Text(
                       existing == null ? 'add_item'.tr : 'edit_item'.tr,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -63,7 +63,8 @@ Future<void> showItemDialog(
                         hintText: 'item_name_hint'.tr,
                         border: const OutlineInputBorder(),
                       ),
-                      validator: (value) => (value == null || value.trim().isEmpty)
+                      validator: (value) =>
+                          (value == null || value.trim().isEmpty)
                           ? 'required_name'.tr
                           : null,
                     ),
@@ -81,8 +82,9 @@ Future<void> showItemDialog(
                               border: const OutlineInputBorder(),
                             ),
                             validator: (value) {
-                              final number =
-                                  double.tryParse(normalizeDigits(value ?? ''));
+                              final number = double.tryParse(
+                                normalizeDigits(value ?? ''),
+                              );
                               if (number == null) return 'invalid_number'.tr;
                               if (number <= 0) return 'quantity_positive'.tr;
                               return null;

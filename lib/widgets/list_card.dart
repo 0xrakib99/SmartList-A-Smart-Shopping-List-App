@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../core/category_style.dart';
 import '../core/formatters.dart';
 import '../models/list_totals.dart';
 import '../models/shopping_list_model.dart';
@@ -9,18 +8,17 @@ import '../screens/list_detail_page.dart';
 import 'list_menu.dart';
 
 class ListCard extends StatelessWidget {
-  const ListCard({super.key,required this.list, required this.totals});
+  const ListCard({super.key, required this.list, required this.totals});
 
   final ShoppingListModel list;
   final ListTotals totals;
 
   @override
   Widget build(BuildContext context) {
-    final color = listColors[list.colorIndex % listColors.length];
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         onTap: () => Get.to(() => ListDetailPage(listId: list.id)),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -29,10 +27,7 @@ class ListCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  CircleAvatar(
-                    backgroundColor: color.withValues(alpha: 0.15),
-                    child: Icon(Icons.shopping_cart_rounded, color: color),
-                  ),
+                  const Icon(Icons.shopping_cart_outlined),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -40,9 +35,7 @@ class ListCard extends StatelessWidget {
                       children: [
                         Text(
                           list.name,
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
+                          style: Theme.of(context).textTheme.titleMedium,
                         ),
                         Text(
                           list.isCompleted
@@ -55,21 +48,13 @@ class ListCard extends StatelessWidget {
                   ),
                   Text(
                     formatBdt(totals.total),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: color,
-                        ),
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                   ListMenu(list: list),
                 ],
               ),
               const SizedBox(height: 12),
-              LinearProgressIndicator(
-                value: totals.progress,
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(8),
-                color: color,
-              ),
+              LinearProgressIndicator(value: totals.progress, minHeight: 4),
               const SizedBox(height: 8),
               Text(
                 '${totals.purchasedCount}/${totals.itemCount} ${'items'.tr} • '

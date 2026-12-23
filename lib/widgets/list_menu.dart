@@ -7,7 +7,7 @@ import 'dialogs/confirm_dialog.dart';
 import 'dialogs/list_dialog.dart';
 
 class ListMenu extends StatelessWidget {
-  const ListMenu({super.key,required this.list});
+  const ListMenu({super.key, required this.list});
 
   final ShoppingListModel list;
 

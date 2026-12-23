@@ -64,24 +64,12 @@ class _ListsPageState extends State<ListsPage> {
               const SizedBox(height: 16),
               Card(
                 key: const ValueKey('home-preset-card'),
-                color: Theme.of(context).colorScheme.primaryContainer,
+                margin: EdgeInsets.zero,
                 child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  leading: const CircleAvatar(
-                    child: Icon(Icons.shopping_basket_rounded),
-                  ),
-                  title: Text(
-                    'preset_items'.tr,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  leading: const Icon(Icons.shopping_basket_outlined),
+                  title: Text('preset_items'.tr),
                   subtitle: Text('preset_sub'.tr),
-                  trailing: const Icon(Icons.arrow_forward_ios_rounded),
+                  trailing: const Icon(Icons.chevron_right),
                   onTap: () async {
                     final list = await controller.ensureActiveList(
                       'default_list_name'.tr,
@@ -93,9 +81,7 @@ class _ListsPageState extends State<ListsPage> {
               const SizedBox(height: 20),
               Text(
                 'my_lists'.tr,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 12),
             ],
@@ -105,9 +91,8 @@ class _ListsPageState extends State<ListsPage> {
                 hintText: 'search_lists_hint'.tr,
                 prefixIcon: const Icon(Icons.search_rounded),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                filled: true,
               ),
             ),
             const SizedBox(height: 16),
@@ -119,13 +104,13 @@ class _ListsPageState extends State<ListsPage> {
                 title: _query.isNotEmpty
                     ? 'no_results'.tr
                     : widget.history
-                        ? 'no_history'.tr
-                        : 'no_lists'.tr,
+                    ? 'no_history'.tr
+                    : 'no_lists'.tr,
                 subtitle: _query.isNotEmpty
                     ? ''
                     : widget.history
-                        ? 'no_history_sub'.tr
-                        : 'no_lists_sub'.tr,
+                    ? 'no_history_sub'.tr
+                    : 'no_lists_sub'.tr,
               )
             else
               ...lists.map((list) {

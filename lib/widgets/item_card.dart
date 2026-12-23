@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/smart_list_controller.dart';
-import '../core/category_style.dart';
 import '../core/formatters.dart';
 import '../models/shopping_item_model.dart';
 import 'dialogs/confirm_dialog.dart';
 import 'dialogs/item_dialog.dart';
 
 class ItemCard extends StatelessWidget {
-  const ItemCard({super.key,required this.item, required this.readOnly});
+  const ItemCard({super.key, required this.item, required this.readOnly});
 
   final ShoppingItemModel item;
   final bool readOnly;
@@ -17,7 +16,6 @@ class ItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<SmartListController>();
-    final color = categoryColor(item.category);
     final card = Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
@@ -30,7 +28,6 @@ class ItemCard extends StatelessWidget {
         title: Text(
           item.name,
           style: TextStyle(
-            fontWeight: FontWeight.w600,
             decoration: item.purchased ? TextDecoration.lineThrough : null,
           ),
         ),
@@ -43,7 +40,6 @@ class ItemCard extends StatelessWidget {
               runSpacing: 4,
               children: [
                 Chip(
-                  avatar: Icon(categoryIcon(item.category), size: 16, color: color),
                   label: Text('cat_${item.category}'.tr),
                   visualDensity: VisualDensity.compact,
                 ),
@@ -67,9 +63,7 @@ class ItemCard extends StatelessWidget {
           children: [
             Text(
               formatBdt(item.totalPrice),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(context).textTheme.titleMedium,
             ),
             if (!readOnly)
               PopupMenuButton<String>(
@@ -101,7 +95,8 @@ class ItemCard extends StatelessWidget {
         ),
         onTap: readOnly
             ? null
-            : () => showItemDialog(context, listId: item.listId, existing: item),
+            : () =>
+                  showItemDialog(context, listId: item.listId, existing: item),
       ),
     );
     if (readOnly) return card;
@@ -112,7 +107,7 @@ class ItemCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.errorContainer,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
         ),
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),

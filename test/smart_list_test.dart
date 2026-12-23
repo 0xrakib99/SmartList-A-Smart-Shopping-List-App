@@ -6,7 +6,6 @@ import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 import 'package:smart_list/app/smart_list_app.dart';
 import 'package:smart_list/controllers/smart_list_controller.dart';
-import 'package:smart_list/core/bazaar_theme.dart';
 import 'package:smart_list/core/formatters.dart';
 import 'package:smart_list/models/item_filter.dart';
 import 'package:smart_list/models/list_totals.dart';
@@ -87,12 +86,11 @@ void main() {
     });
   });
 
-
   group('preset bazaar catalog', () {
     test('alu begun and every category present, ids unique', () {
       final ids = presetCatalog.map((e) => e.id).toSet();
       expect(ids.length, presetCatalog.length);
-      expect(presetCatalog.length, greaterThanOrEqualTo(70));
+      expect(presetCatalog.length, 78);
       for (final category in presetCategoryKeys) {
         expect(
           presetCatalog.where((e) => e.presetCategory == category).length,
@@ -126,17 +124,6 @@ void main() {
         presetCatalog.firstWhere((e) => e.id == 'goru').itemCategory,
         'meat_fish',
       );
-    });
-  });
-
-
-  group('bazaar themes', () {
-    test('15 themes, unique ids, alu begun present', () {
-      expect(bazaarThemes.length, 15);
-      expect(bazaarThemes.map((t) => t.id).toSet().length, 15);
-      expect(bazaarThemeById('alu').nameBn, 'আলু');
-      expect(bazaarThemeById('begun').nameBn, 'বেগুন');
-      expect(bazaarThemeById('unknown').id, 'bag');
     });
   });
 
@@ -214,30 +201,33 @@ void main() {
       expect(controller.itemsForList(list.id).length, 1);
     });
 
-    test('complete moves to history, reopen returns, duplicate resets', () async {
-      final list = await controller.createList('Bazar');
-      final egg = await controller.addItem(
-        listId: list.id,
-        name: 'Egg',
-        quantity: 12,
-        pricePerUnit: 12,
-      );
-      await controller.togglePurchased(egg.id, true);
+    test(
+      'complete moves to history, reopen returns, duplicate resets',
+      () async {
+        final list = await controller.createList('Bazar');
+        final egg = await controller.addItem(
+          listId: list.id,
+          name: 'Egg',
+          quantity: 12,
+          pricePerUnit: 12,
+        );
+        await controller.togglePurchased(egg.id, true);
 
-      await controller.completeList(list.id);
-      expect(controller.activeLists, isEmpty);
-      expect(controller.historyLists.single.name, 'Bazar');
-      expect(controller.totalsForList(list.id).total, 144);
+        await controller.completeList(list.id);
+        expect(controller.activeLists, isEmpty);
+        expect(controller.historyLists.single.name, 'Bazar');
+        expect(controller.totalsForList(list.id).total, 144);
 
-      final copy = await controller.duplicateList(list.id, '(copy)');
-      expect(copy.name, 'Bazar (copy)');
-      expect(controller.itemsForList(copy.id).single.purchased, isFalse);
-      expect(controller.activeLists.single.id, copy.id);
+        final copy = await controller.duplicateList(list.id, '(copy)');
+        expect(copy.name, 'Bazar (copy)');
+        expect(controller.itemsForList(copy.id).single.purchased, isFalse);
+        expect(controller.activeLists.single.id, copy.id);
 
-      await controller.reopenList(list.id);
-      expect(controller.historyLists, isEmpty);
-      expect(controller.activeLists.length, 2);
-    });
+        await controller.reopenList(list.id);
+        expect(controller.historyLists, isEmpty);
+        expect(controller.activeLists.length, 2);
+      },
+    );
 
     test('search lists by item name and delete list removes items', () async {
       final list = await controller.createList('Weekly');
@@ -249,7 +239,6 @@ void main() {
       expect(controller.lists, isEmpty);
       expect(controller.items, isEmpty);
     });
-
 
     test('preset tap-add, repeat tap increments, stepper removes', () async {
       final list = await controller.createList('Bazar');
@@ -268,10 +257,7 @@ void main() {
 
       await controller.addPreset(listId: list.id, preset: begun);
       expect(controller.itemsForList(list.id).length, 2);
-      expect(
-        controller.presetItemInList(list.id, begun)?.name,
-        'বেগুন',
-      );
+      expect(controller.presetItemInList(list.id, begun)?.name, 'বেগুন');
 
       // Stepper down by 0.5 kg steps; reaching zero removes the row.
       await controller.adjustPresetQuantity(
@@ -354,19 +340,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('settings picker shows 15 bazaar themes, tap persists',
-      (tester) async {
+  testWidgets('settings only language and appearance, no bazaar theme', (
+    tester,
+  ) async {
     late SmartListController controller;
+    late Box settingsBox;
     await tester.runAsync(() async {
-      final tempDir = await Directory.systemTemp.createTemp('smart_list_settings');
+      final tempDir = await Directory.systemTemp.createTemp(
+        'smart_list_settings',
+      );
       Hive.init(tempDir.path);
+      settingsBox = await Hive.openBox('settings_settings');
+      // Saved choice from an older version must be cleared on load.
+      await settingsBox.put('bazaar_theme', 'begun');
       controller = SmartListController(
         listsBox: await Hive.openBox('lists_settings'),
         itemsBox: await Hive.openBox('items_settings'),
-        settingsBox: await Hive.openBox('settings_settings'),
+        settingsBox: settingsBox,
       );
       controller.loadAll();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
     });
+    expect(settingsBox.get('bazaar_theme'), isNull);
     Get.put(controller, permanent: true);
     addTearDown(() async {
       await Get.delete<SmartListController>(force: true);
@@ -381,26 +376,19 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('ভাষা'), findsOneWidget);
-    expect(find.text('থিম'), findsOneWidget);
-    await tester.drag(find.byType(ListView), const Offset(0, -500));
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('বাজারের থিম'), findsOneWidget);
-    expect(find.byKey(const ValueKey('bazaar-theme-alu')), findsOneWidget);
-    expect(find.byKey(const ValueKey('bazaar-theme-begun')), findsOneWidget);
-    expect(find.text('Brinjal'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('bazaar-theme-begun')));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(controller.bazaarThemeId.value, 'begun');
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-    controller.loadAll();
-    expect(controller.bazaarThemeId.value, 'begun');
+    expect(find.text('চেহারা'), findsOneWidget);
+    expect(find.text('Light'), findsOneWidget);
+    expect(find.text('Dark'), findsOneWidget);
+    expect(find.text('System'), findsOneWidget);
+    expect(find.text('বাজারের থিম'), findsNothing);
+    expect(find.byKey(const ValueKey('bazaar-theme-alu')), findsNothing);
+    expect(find.byType(GridView), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('preset grid tap adds alu, manual add stays', (tester) async {
+  testWidgets('preset list rows tap adds alu, stepper works, manual stays', (
+    tester,
+  ) async {
     late Directory tempDir;
     late SmartListController controller;
     late String listId;
@@ -428,28 +416,49 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('বাজারের ব্যাগ'), findsOneWidget);
-    expect(find.text('আলু'), findsWidgets);
-    expect(find.text('বেগুন'), findsWidgets);
+    // Vertical list rows, not a grid; Bangla + English names shown.
+    expect(find.byType(GridView), findsNothing);
+    expect(find.byType(ListTile), findsWidgets);
+    expect(find.byKey(const ValueKey('preset-row-alu')), findsOneWidget);
+    expect(find.text('আলু'), findsOneWidget);
+    expect(find.textContaining('Potato'), findsOneWidget);
     expect(find.text('নিজে লিখে যোগ করুন'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('আলু').first);
-    // Hive writes are real file IO; let them finish outside fake-async.
+    await tester.tap(find.byKey(const ValueKey('preset-row-alu')));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 300)),
     );
     await tester.pump();
     expect(controller.itemsForList(listId).single.name, 'আলু');
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(controller.itemsForList(listId).single.quantity, 1);
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+
+    // Stepper + then - on the row, still one item (no duplicate).
+    await tester.tap(find.byKey(const ValueKey('preset-increase-alu')));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+    expect(controller.itemsForList(listId).length, 1);
+    expect(controller.itemsForList(listId).single.quantity, 1.5);
+    await tester.tap(find.byKey(const ValueKey('preset-decrease-alu')));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+    expect(controller.itemsForList(listId).single.quantity, 1);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('home preset card visible, tap creates list and opens grid',
-      (tester) async {
+  testWidgets('home preset card visible, tap creates list and opens list', (
+    tester,
+  ) async {
     late SmartListController controller;
     await tester.runAsync(() async {
-      final tempDir = await Directory.systemTemp.createTemp('smart_list_home_preset');
+      final tempDir = await Directory.systemTemp.createTemp(
+        'smart_list_home_preset',
+      );
       Hive.init(tempDir.path);
       controller = SmartListController(
         listsBox: await Hive.openBox('lists_home_preset'),
@@ -474,7 +483,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(controller.activeLists.single.name, 'সাপ্তাহিক বাজার');
-    expect(find.text('আলু'), findsWidgets);
+    expect(find.byType(GridView), findsNothing);
+    expect(find.byKey(const ValueKey('preset-row-alu')), findsOneWidget);
     expect(find.text('নিজে লিখে যোগ করুন'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

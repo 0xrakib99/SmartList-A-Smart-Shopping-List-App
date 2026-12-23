@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key,
+  const EmptyState({
+    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -17,13 +18,11 @@ class EmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 48),
       child: Column(
         children: [
-          Icon(icon, size: 72, color: Theme.of(context).colorScheme.outline),
+          Icon(icon, size: 40, color: Theme.of(context).colorScheme.outline),
           const SizedBox(height: 16),
           Text(
             title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+            style: Theme.of(context).textTheme.titleMedium,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 6),

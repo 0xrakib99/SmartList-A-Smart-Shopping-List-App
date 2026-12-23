@@ -4,7 +4,6 @@ import 'package:get/get.dart';
 import '../controllers/smart_list_controller.dart';
 import '../screens/home_shell.dart';
 import '../translations/app_translations.dart';
-import '../widgets/bazaar_background.dart';
 import 'app_theme.dart';
 
 class SmartListApp extends StatelessWidget {
@@ -16,7 +15,6 @@ class SmartListApp extends StatelessWidget {
     return Obx(() {
       final mode = controller.themeMode.value;
       final locale = controller.localeCode.value;
-      final bazaarTheme = controller.bazaarTheme;
       return GetMaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'SmartList',
@@ -28,9 +26,6 @@ class SmartListApp extends StatelessWidget {
         themeMode: mode,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
-        builder: (context, child) =>
-            BazaarBackground(
-                theme: bazaarTheme, child: child ?? const SizedBox.shrink()),
         home: const HomeShell(),
       );
     });

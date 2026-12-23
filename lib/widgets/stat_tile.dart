@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class StatTile extends StatelessWidget {
-  const StatTile({super.key,required this.label, required this.value});
+  const StatTile({super.key, required this.label, required this.value});
 
   final String label;
   final String value;
@@ -11,12 +11,7 @@ class StatTile extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          value,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-        ),
+        Text(value, style: Theme.of(context).textTheme.titleMedium),
         Text(label, style: Theme.of(context).textTheme.bodySmall),
       ],
     );

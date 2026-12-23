@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 
-import '../core/bazaar_theme.dart';
 import '../models/list_totals.dart';
 import '../models/preset_item.dart';
 import '../models/shopping_item_model.dart';
@@ -20,7 +19,6 @@ class SmartListController extends GetxController {
   final items = <ShoppingItemModel>[].obs;
   final localeCode = 'bn'.obs;
   final themeMode = ThemeMode.system.obs;
-  final bazaarThemeId = 'bag'.obs;
 
   int _counter = 0;
 
@@ -38,21 +36,17 @@ class SmartListController extends GetxController {
 
   void loadAll() {
     lists.assignAll(
-      _listsBox!.values
-          .map((e) => ShoppingListModel.fromMap(e as Map))
-          .toList()
+      _listsBox!.values.map((e) => ShoppingListModel.fromMap(e as Map)).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
     );
     items.assignAll(
-      _itemsBox!.values
-          .map((e) => ShoppingItemModel.fromMap(e as Map))
-          .toList()
+      _itemsBox!.values.map((e) => ShoppingItemModel.fromMap(e as Map)).toList()
         ..sort((a, b) => a.createdAt.compareTo(b.createdAt)),
     );
     localeCode.value = (_settingsBox!.get('locale') as String?) ?? 'bn';
     final theme = (_settingsBox!.get('theme') as String?) ?? 'system';
-    bazaarThemeId.value =
-        bazaarThemeById((_settingsBox!.get('bazaar_theme') as String?) ?? 'bag').id;
+    // v7 removed bazaar themes; clear any saved choice from older versions.
+    _settingsBox!.delete('bazaar_theme');
     themeMode.value = switch (theme) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
@@ -64,9 +58,11 @@ class SmartListController extends GetxController {
       lists.where((l) => !l.isCompleted).toList();
 
   List<ShoppingListModel> get historyLists =>
-      lists.where((l) => l.isCompleted).toList()
-        ..sort((a, b) =>
-            (b.completedAt ?? b.createdAt).compareTo(a.completedAt ?? a.createdAt));
+      lists.where((l) => l.isCompleted).toList()..sort(
+        (a, b) => (b.completedAt ?? b.createdAt).compareTo(
+          a.completedAt ?? a.createdAt,
+        ),
+      );
 
   List<ShoppingItemModel> itemsForList(String listId) =>
       items.where((i) => i.listId == listId).toList();
@@ -219,7 +215,7 @@ class SmartListController extends GetxController {
     );
   }
 
-  /// +/- stepper on a preset card. Dropping to zero removes the item.
+  /// +/- stepper on a preset row. Dropping to zero removes the item.
   Future<void> adjustPresetQuantity({
     required String listId,
     required PresetItem preset,
@@ -238,8 +234,7 @@ class SmartListController extends GetxController {
     await updateItem(existing.copy()..quantity = quantity);
   }
 
-  double _roundQuantity(double value) =>
-      (value * 100).roundToDouble() / 100;
+  double _roundQuantity(double value) => (value * 100).roundToDouble() / 100;
 
   Future<void> updateItem(ShoppingItemModel updated) async {
     final index = items.indexWhere((i) => i.id == updated.id);
@@ -266,8 +261,7 @@ class SmartListController extends GetxController {
     if (q.isEmpty) return source;
     return source.where((list) {
       if (list.name.toLowerCase().contains(q)) return true;
-      return itemsForList(list.id)
-          .any((i) => i.name.toLowerCase().contains(q));
+      return itemsForList(list.id).any((i) => i.name.toLowerCase().contains(q));
     }).toList();
   }
 
@@ -277,13 +271,6 @@ class SmartListController extends GetxController {
     Get.updateLocale(
       code == 'bn' ? const Locale('bn', 'BD') : const Locale('en', 'US'),
     );
-  }
-
-  BazaarTheme get bazaarTheme => bazaarThemeById(bazaarThemeId.value);
-
-  Future<void> setBazaarTheme(String id) async {
-    bazaarThemeId.value = bazaarThemeById(id).id;
-    await _settingsBox!.put('bazaar_theme', bazaarThemeId.value);
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {

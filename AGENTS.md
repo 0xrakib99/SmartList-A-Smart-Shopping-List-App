@@ -9,3 +9,5 @@
 - Keep `lib/` separated by folder (app/controllers/core/models/screens/services/translations/widgets); `lib/main.dart` is entry point only, never put UI in it.
 - Clean the project `build/` folder after builds; PC disk space is tight.
 - Preset bazaar catalog lives in `lib/models/preset_item.dart`; tap-add must not duplicate a row (increase quantity), and manual add must always remain available.
+- Simple, professional UI: plain Material surfaces and list rows, one accent color; no gradients, decorative illustrations/backgrounds, colorful tiles or selectable background themes.
+- Preset bazaar products are shown as a vertical list, never a grid. Settings contains only language and Light/Dark/System.

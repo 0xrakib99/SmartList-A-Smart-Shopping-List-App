@@ -26,17 +26,17 @@ class ShoppingItemModel {
   double get totalPrice => quantity * pricePerUnit;
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'listId': listId,
-        'name': name,
-        'quantity': quantity,
-        'unit': unit,
-        'pricePerUnit': pricePerUnit,
-        'category': category,
-        'purchased': purchased,
-        'createdAt': createdAt.toIso8601String(),
-        'note': note,
-      };
+    'id': id,
+    'listId': listId,
+    'name': name,
+    'quantity': quantity,
+    'unit': unit,
+    'pricePerUnit': pricePerUnit,
+    'category': category,
+    'purchased': purchased,
+    'createdAt': createdAt.toIso8601String(),
+    'note': note,
+  };
 
   factory ShoppingItemModel.fromMap(Map<dynamic, dynamic> map) {
     return ShoppingItemModel(
@@ -54,15 +54,15 @@ class ShoppingItemModel {
   }
 
   ShoppingItemModel copy() => ShoppingItemModel(
-        id: id,
-        listId: listId,
-        name: name,
-        quantity: quantity,
-        unit: unit,
-        pricePerUnit: pricePerUnit,
-        category: category,
-        purchased: purchased,
-        createdAt: createdAt,
-        note: note,
-      );
+    id: id,
+    listId: listId,
+    name: name,
+    quantity: quantity,
+    unit: unit,
+    pricePerUnit: pricePerUnit,
+    category: category,
+    purchased: purchased,
+    createdAt: createdAt,
+    note: note,
+  );
 }

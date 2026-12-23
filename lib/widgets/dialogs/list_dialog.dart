@@ -25,8 +25,9 @@ Future<void> showListDialog(
             hintText: 'list_name_hint'.tr,
             border: const OutlineInputBorder(),
           ),
-          validator: (value) =>
-              (value == null || value.trim().isEmpty) ? 'required_name'.tr : null,
+          validator: (value) => (value == null || value.trim().isEmpty)
+              ? 'required_name'.tr
+              : null,
         ),
       ),
       actions: [

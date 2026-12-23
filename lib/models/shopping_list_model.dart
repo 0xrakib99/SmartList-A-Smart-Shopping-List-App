@@ -16,12 +16,12 @@ class ShoppingListModel {
   bool get isCompleted => completedAt != null;
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'name': name,
-        'createdAt': createdAt.toIso8601String(),
-        'completedAt': completedAt?.toIso8601String(),
-        'colorIndex': colorIndex,
-      };
+    'id': id,
+    'name': name,
+    'createdAt': createdAt.toIso8601String(),
+    'completedAt': completedAt?.toIso8601String(),
+    'colorIndex': colorIndex,
+  };
 
   factory ShoppingListModel.fromMap(Map<dynamic, dynamic> map) {
     return ShoppingListModel(
@@ -36,10 +36,10 @@ class ShoppingListModel {
   }
 
   ShoppingListModel copy() => ShoppingListModel(
-        id: id,
-        name: name,
-        createdAt: createdAt,
-        completedAt: completedAt,
-        colorIndex: colorIndex,
-      );
+    id: id,
+    name: name,
+    createdAt: createdAt,
+    completedAt: completedAt,
+    colorIndex: colorIndex,
+  );
 }

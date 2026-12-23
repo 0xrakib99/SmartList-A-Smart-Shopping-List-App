@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/smart_list_controller.dart';
-import '../core/category_style.dart';
 import '../core/formatters.dart';
 import '../models/item_filter.dart';
 import '../models/list_totals.dart';
@@ -10,7 +9,6 @@ import '../models/shopping_options.dart';
 import '../widgets/dialogs/item_dialog.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/item_card.dart';
-import '../widgets/bazaar_bag_header.dart';
 import '../widgets/list_menu.dart';
 import '../widgets/stat_tile.dart';
 import 'preset_items_page.dart';
@@ -64,8 +62,7 @@ class _ListDetailPageState extends State<ListDetailPage> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
           children: [
             Card(
-              elevation: 0,
-              color: Theme.of(context).colorScheme.secondaryContainer,
+              margin: EdgeInsets.zero,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(
@@ -93,11 +90,7 @@ class _ListDetailPageState extends State<ListDetailPage> {
               ),
             ),
             const SizedBox(height: 12),
-            LinearProgressIndicator(
-              value: totals.progress,
-              minHeight: 8,
-              borderRadius: BorderRadius.circular(8),
-            ),
+            LinearProgressIndicator(value: totals.progress, minHeight: 4),
             const SizedBox(height: 8),
             Text(
               '${totals.purchasedCount}/${totals.itemCount} ${'items'.tr} ${'purchased'.tr}',
@@ -105,19 +98,13 @@ class _ListDetailPageState extends State<ListDetailPage> {
             if (!list.isCompleted) ...[
               const SizedBox(height: 16),
               Card(
-                elevation: 0,
-                color: Theme.of(context).colorScheme.tertiaryContainer,
+                margin: EdgeInsets.zero,
                 child: ListTile(
-                  leading: const BazaarBagArt(size: 52),
-                  title: Text(
-                    'preset_items'.tr,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
+                  leading: const Icon(Icons.shopping_basket_outlined),
+                  title: Text('preset_items'.tr),
                   subtitle: Text('preset_sub'.tr),
-                  trailing: const Icon(Icons.arrow_forward_ios_rounded),
-                  onTap: () => Get.to(
-                    () => PresetItemsPage(listId: list.id),
-                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Get.to(() => PresetItemsPage(listId: list.id)),
                 ),
               ),
             ],
@@ -128,9 +115,8 @@ class _ListDetailPageState extends State<ListDetailPage> {
                 hintText: 'search_hint'.tr,
                 prefixIcon: const Icon(Icons.search_rounded),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                filled: true,
               ),
             ),
             const SizedBox(height: 12),
@@ -148,7 +134,6 @@ class _ListDetailPageState extends State<ListDetailPage> {
                     (key) => Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
-                        avatar: Icon(categoryIcon(key), size: 18),
                         label: Text('cat_$key'.tr),
                         selected: _category == key,
                         onSelected: (_) => setState(() => _category = key),
