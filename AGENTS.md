@@ -1,0 +1,9 @@
+# SmartList — Project Rules
+
+- Real, useful app: no demo/fake data, no dead buttons, validated forms, working CRUD.
+- Offline-first with Hive persistence; Bangla (default) + English; prices in BDT (৳).
+- Money logic (totals, purchased, remaining) must have hand-computed fixture tests.
+- Every feature lives in exactly one place; no duplicate controls or labels.
+- Run `flutter analyze` (No issues) and full `flutter test` before every release build.
+- Never install to Rakib's phone; emulator `emulator-5554` only. Rakib installs APKs himself.
+- Clean the project `build/` folder after builds; PC disk space is tight.
