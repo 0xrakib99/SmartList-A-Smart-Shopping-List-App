@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 
 import '../models/list_totals.dart';
+import '../models/preset_item.dart';
 import '../models/shopping_item_model.dart';
 import '../models/shopping_list_model.dart';
 import '../services/hive_storage_service.dart';
@@ -169,21 +170,75 @@ class SmartListController extends GetxController {
       createdAt: DateTime.now(),
       note: note.trim(),
     );
-    await _itemsBox!.put(item.id, item.toMap());
+    // Update UI first so tap-to-add feels instant; Hive write follows.
     items.add(item);
+    await _itemsBox!.put(item.id, item.toMap());
     return item;
   }
 
+  /// The item in [listId] that came from [preset], if already added.
+  ShoppingItemModel? presetItemInList(String listId, PresetItem preset) {
+    for (final item in itemsForList(listId)) {
+      if (preset.matchesName(item.name)) return item;
+    }
+    return null;
+  }
+
+  /// Tap-to-add a preset bazaar item. Tapping again increases quantity
+  /// instead of creating a duplicate row.
+  Future<ShoppingItemModel> addPreset({
+    required String listId,
+    required PresetItem preset,
+  }) async {
+    final existing = presetItemInList(listId, preset);
+    if (existing != null) {
+      final updated = existing.copy()
+        ..quantity = _roundQuantity(existing.quantity + preset.defaultQuantity)
+        ..purchased = false;
+      await updateItem(updated);
+      return updated;
+    }
+    return addItem(
+      listId: listId,
+      name: preset.nameFor(localeCode.value),
+      quantity: preset.defaultQuantity,
+      unit: preset.unit,
+      category: preset.itemCategory,
+    );
+  }
+
+  /// +/- stepper on a preset card. Dropping to zero removes the item.
+  Future<void> adjustPresetQuantity({
+    required String listId,
+    required PresetItem preset,
+    required double delta,
+  }) async {
+    final existing = presetItemInList(listId, preset);
+    if (existing == null) {
+      if (delta > 0) await addPreset(listId: listId, preset: preset);
+      return;
+    }
+    final quantity = _roundQuantity(existing.quantity + delta);
+    if (quantity <= 0) {
+      await deleteItem(existing.id);
+      return;
+    }
+    await updateItem(existing.copy()..quantity = quantity);
+  }
+
+  double _roundQuantity(double value) =>
+      (value * 100).roundToDouble() / 100;
+
   Future<void> updateItem(ShoppingItemModel updated) async {
-    await _itemsBox!.put(updated.id, updated.toMap());
     final index = items.indexWhere((i) => i.id == updated.id);
     if (index >= 0) items[index] = updated;
     items.refresh();
+    await _itemsBox!.put(updated.id, updated.toMap());
   }
 
   Future<void> deleteItem(String id) async {
-    await _itemsBox!.delete(id);
     items.removeWhere((i) => i.id == id);
+    await _itemsBox!.delete(id);
   }
 
   Future<void> togglePurchased(String id, bool value) async {

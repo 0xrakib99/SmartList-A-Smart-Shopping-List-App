@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../core/formatters.dart';
+import 'bazaar_bag_header.dart';
 import 'stat_tile.dart';
 
 class DashboardCard extends StatelessWidget {
@@ -27,7 +28,7 @@ class DashboardCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.shopping_bag_rounded, size: 34),
+                const BazaarBagArt(size: 76),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

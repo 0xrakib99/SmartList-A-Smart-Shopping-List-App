@@ -10,8 +10,10 @@ import '../models/shopping_options.dart';
 import '../widgets/dialogs/item_dialog.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/item_card.dart';
+import '../widgets/bazaar_bag_header.dart';
 import '../widgets/list_menu.dart';
 import '../widgets/stat_tile.dart';
+import 'preset_items_page.dart';
 
 class ListDetailPage extends StatefulWidget {
   const ListDetailPage({super.key, required this.listId});
@@ -100,6 +102,25 @@ class _ListDetailPageState extends State<ListDetailPage> {
             Text(
               '${totals.purchasedCount}/${totals.itemCount} ${'items'.tr} ${'purchased'.tr}',
             ),
+            if (!list.isCompleted) ...[
+              const SizedBox(height: 16),
+              Card(
+                elevation: 0,
+                color: Theme.of(context).colorScheme.tertiaryContainer,
+                child: ListTile(
+                  leading: const BazaarBagArt(size: 52),
+                  title: Text(
+                    'preset_items'.tr,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: Text('preset_sub'.tr),
+                  trailing: const Icon(Icons.arrow_forward_ios_rounded),
+                  onTap: () => Get.to(
+                    () => PresetItemsPage(listId: list.id),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             TextField(
               onChanged: (value) => setState(() => _query = value),

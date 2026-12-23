@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
@@ -8,7 +9,10 @@ import 'package:smart_list/controllers/smart_list_controller.dart';
 import 'package:smart_list/core/formatters.dart';
 import 'package:smart_list/models/item_filter.dart';
 import 'package:smart_list/models/list_totals.dart';
+import 'package:smart_list/models/preset_item.dart';
 import 'package:smart_list/models/shopping_item_model.dart';
+import 'package:smart_list/screens/preset_items_page.dart';
+import 'package:smart_list/translations/app_translations.dart';
 
 ShoppingItemModel item({
   String id = '1',
@@ -78,6 +82,48 @@ void main() {
       expect(searchItems(items, '', category: 'fruit').single.name, 'Apple');
       expect(searchItems(items, 'milk', category: 'fruit'), isEmpty);
       expect(searchItems(items, '', category: 'all').length, 3);
+    });
+  });
+
+
+  group('preset bazaar catalog', () {
+    test('alu begun and every category present, ids unique', () {
+      final ids = presetCatalog.map((e) => e.id).toSet();
+      expect(ids.length, presetCatalog.length);
+      expect(presetCatalog.length, greaterThanOrEqualTo(70));
+      for (final category in presetCategoryKeys) {
+        expect(
+          presetCatalog.where((e) => e.presetCategory == category).length,
+          greaterThanOrEqualTo(5),
+          reason: category,
+        );
+      }
+      final alu = presetCatalog.firstWhere((e) => e.id == 'alu');
+      expect(alu.nameBn, 'আলু');
+      expect(alu.nameEn, 'Potato');
+      expect(alu.unit, 'kg');
+      final begun = presetCatalog.firstWhere((e) => e.id == 'begun');
+      expect(begun.nameBn, 'বেগুন');
+      expect(begun.presetCategory, 'vegetable');
+    });
+
+    test('search presets by Bangla and English, category filter', () {
+      expect(searchPresets('আলু').single.id, 'alu');
+      expect(searchPresets('brinjal').single.id, 'begun');
+      expect(searchPresets('', category: 'fish').length, 10);
+      expect(searchPresets('আলু', category: 'fish'), isEmpty);
+      expect(searchPresets('xyz'), isEmpty);
+    });
+
+    test('fish and meat presets store meat_fish category', () {
+      expect(
+        presetCatalog.firstWhere((e) => e.id == 'rui').itemCategory,
+        'meat_fish',
+      );
+      expect(
+        presetCatalog.firstWhere((e) => e.id == 'goru').itemCategory,
+        'meat_fish',
+      );
     });
   });
 
@@ -191,6 +237,49 @@ void main() {
       expect(controller.items, isEmpty);
     });
 
+
+    test('preset tap-add, repeat tap increments, stepper removes', () async {
+      final list = await controller.createList('Bazar');
+      final alu = presetCatalog.firstWhere((e) => e.id == 'alu');
+      final begun = presetCatalog.firstWhere((e) => e.id == 'begun');
+
+      await controller.addPreset(listId: list.id, preset: alu);
+      expect(controller.itemsForList(list.id).single.name, 'আলু');
+      expect(controller.itemsForList(list.id).single.quantity, 1);
+      expect(controller.itemsForList(list.id).single.category, 'vegetable');
+
+      // Second tap: same row, quantity grows, no duplicate.
+      await controller.addPreset(listId: list.id, preset: alu);
+      expect(controller.itemsForList(list.id).length, 1);
+      expect(controller.itemsForList(list.id).single.quantity, 2);
+
+      await controller.addPreset(listId: list.id, preset: begun);
+      expect(controller.itemsForList(list.id).length, 2);
+      expect(
+        controller.presetItemInList(list.id, begun)?.name,
+        'বেগুন',
+      );
+
+      // Stepper down by 0.5 kg steps; reaching zero removes the row.
+      await controller.adjustPresetQuantity(
+        listId: list.id,
+        preset: alu,
+        delta: -alu.stepQuantity,
+      );
+      expect(controller.presetItemInList(list.id, alu)?.quantity, 1.5);
+      await controller.adjustPresetQuantity(
+        listId: list.id,
+        preset: begun,
+        delta: -1,
+      );
+      expect(controller.presetItemInList(list.id, begun), isNull);
+      expect(controller.itemsForList(list.id).length, 1);
+
+      // Manual add still works alongside presets.
+      await controller.addItem(listId: list.id, name: 'Custom item');
+      expect(controller.itemsForList(list.id).length, 2);
+    });
+
     test('persistence survives reload from Hive', () async {
       final list = await controller.createList('Saved');
       await controller.addItem(
@@ -248,6 +337,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ভাষা'), findsOneWidget);
     expect(find.text('থিম'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('preset grid tap adds alu, manual add stays', (tester) async {
+    late Directory tempDir;
+    late SmartListController controller;
+    late String listId;
+    await tester.runAsync(() async {
+      tempDir = await Directory.systemTemp.createTemp('smart_list_preset');
+      Hive.init(tempDir.path);
+      controller = SmartListController(
+        listsBox: await Hive.openBox('lists_preset'),
+        itemsBox: await Hive.openBox('items_preset'),
+        settingsBox: await Hive.openBox('settings_preset'),
+      );
+      controller.loadAll();
+      listId = (await controller.createList('Bazar')).id;
+    });
+    Get.put(controller, permanent: true);
+    addTearDown(() async {
+      await Get.delete<SmartListController>(force: true);
+    });
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: AppTranslations(),
+        locale: const Locale('bn', 'BD'),
+        home: PresetItemsPage(listId: listId),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('বাজারের ব্যাগ'), findsOneWidget);
+    expect(find.text('আলু'), findsWidgets);
+    expect(find.text('বেগুন'), findsWidgets);
+    expect(find.text('নিজে লিখে যোগ করুন'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('আলু').first);
+    // Hive writes are real file IO; let them finish outside fake-async.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+    expect(controller.itemsForList(listId).single.name, 'আলু');
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

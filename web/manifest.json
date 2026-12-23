@@ -1,6 +1,6 @@
 {
-    "name": "smart_list",
-    "short_name": "smart_list",
+    "name": "SmartList",
+    "short_name": "SmartList",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
