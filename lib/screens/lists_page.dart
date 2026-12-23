@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'preset_items_page.dart';
 import 'settings_page.dart';
 
 import '../controllers/smart_list_controller.dart';
@@ -61,6 +62,35 @@ class _ListsPageState extends State<ListsPage> {
                 total: activeTotals.total,
               ),
               const SizedBox(height: 16),
+              Card(
+                key: const ValueKey('home-preset-card'),
+                color: Theme.of(context).colorScheme.primaryContainer,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  leading: const CircleAvatar(
+                    child: Icon(Icons.shopping_basket_rounded),
+                  ),
+                  title: Text(
+                    'preset_items'.tr,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  subtitle: Text('preset_sub'.tr),
+                  trailing: const Icon(Icons.arrow_forward_ios_rounded),
+                  onTap: () async {
+                    final list = await controller.ensureActiveList(
+                      'default_list_name'.tr,
+                    );
+                    Get.to(() => PresetItemsPage(listId: list.id));
+                  },
+                ),
+              ),
+              const SizedBox(height: 20),
               Text(
                 'my_lists'.tr,
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(

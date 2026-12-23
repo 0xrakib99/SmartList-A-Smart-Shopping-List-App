@@ -444,4 +444,38 @@ void main() {
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('home preset card visible, tap creates list and opens grid',
+      (tester) async {
+    late SmartListController controller;
+    await tester.runAsync(() async {
+      final tempDir = await Directory.systemTemp.createTemp('smart_list_home_preset');
+      Hive.init(tempDir.path);
+      controller = SmartListController(
+        listsBox: await Hive.openBox('lists_home_preset'),
+        itemsBox: await Hive.openBox('items_home_preset'),
+        settingsBox: await Hive.openBox('settings_home_preset'),
+      );
+      controller.loadAll();
+    });
+    Get.put(controller, permanent: true);
+    addTearDown(() async {
+      await Get.delete<SmartListController>(force: true);
+    });
+    await tester.pumpWidget(const SmartListApp());
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const ValueKey('home-preset-card')), findsOneWidget);
+    expect(find.text('বাজারের পণ্য'), findsOneWidget);
+    expect(controller.activeLists, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('home-preset-card')));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(controller.activeLists.single.name, 'সাপ্তাহিক বাজার');
+    expect(find.text('আলু'), findsWidgets);
+    expect(find.text('নিজে লিখে যোগ করুন'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

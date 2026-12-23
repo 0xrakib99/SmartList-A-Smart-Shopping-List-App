@@ -98,6 +98,14 @@ class SmartListController extends GetxController {
     return list;
   }
 
+  /// Most recent active list, creating a default one when none exists.
+  /// Lets Home open preset bazaar items even before any list is made.
+  Future<ShoppingListModel> ensureActiveList(String defaultName) async {
+    final active = activeLists;
+    if (active.isNotEmpty) return active.first;
+    return createList(defaultName);
+  }
+
   Future<void> renameList(String id, String name) async {
     final list = listById(id);
     if (list == null) return;
