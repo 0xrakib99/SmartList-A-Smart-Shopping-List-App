@@ -3,9 +3,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
-import 'package:smart_list/controller.dart';
-import 'package:smart_list/main.dart';
-import 'package:smart_list/models.dart';
+import 'package:smart_list/app/smart_list_app.dart';
+import 'package:smart_list/controllers/smart_list_controller.dart';
+import 'package:smart_list/core/formatters.dart';
+import 'package:smart_list/models/item_filter.dart';
+import 'package:smart_list/models/list_totals.dart';
+import 'package:smart_list/models/shopping_item_model.dart';
 
 ShoppingItemModel item({
   String id = '1',

@@ -6,4 +6,5 @@
 - Every feature lives in exactly one place; no duplicate controls or labels.
 - Run `flutter analyze` (No issues) and full `flutter test` before every release build.
 - Never install to Rakib's phone; emulator `emulator-5554` only. Rakib installs APKs himself.
+- Keep `lib/` separated by folder (app/controllers/core/models/screens/services/translations/widgets); `lib/main.dart` is entry point only, never put UI in it.
 - Clean the project `build/` folder after builds; PC disk space is tight.

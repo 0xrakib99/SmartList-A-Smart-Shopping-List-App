@@ -21,6 +21,23 @@ SmartList is a modern, user-friendly shopping list app built with Flutter. Organ
 
 Flutter, Dart, GetX, Hive, Material 3.
 
+## Project Structure
+
+```
+lib/
+  main.dart                  # entry point only (Hive init + runApp)
+  app/                       # SmartListApp + AppTheme
+  controllers/               # SmartListController (GetX state + CRUD)
+  core/                      # category icons/colors, formatters
+  models/                    # list/item models, totals, search, options
+  screens/                   # home shell, lists/history, list detail, settings
+  services/                  # Hive storage (box opening)
+  translations/              # Bangla + English strings
+  widgets/                   # cards, tiles, empty state
+    dialogs/                 # confirm / list / item dialogs & forms
+test/                        # totals, search, CRUD, Hive, widget tests
+```
+
 ## Run
 
 ```bash
